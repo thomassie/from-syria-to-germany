@@ -14,5 +14,5 @@
 	{"src":"Frontex","i":"EUROSUR data as of 04NOV26","upd":"2026-11-04","fetched":"2026-11-16 09:58","thru":"2026-09","url":"https://www.frontex.europa.eu/assets/Migratory_routes/2026/EUROSUR_data_as_of_04NOV26.xlsx"},
 	{"src":"UCDP","i":"candidate 26.01.26.09","upd":null,"fetched":"2026-11-12 10:00","thru":"2026-09","url":"https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_01_26_09.csv"},
 	{"src":"UCDP","i":"ged 26.1","upd":null,"fetched":"2026-11-12 10:00","thru":"2025-12","url":"https://ucdp.uu.se/downloads/ged/ged261-csv.zip"},
-	{"src":"UNHCR","i":"Refugee Population Statistics Database","upd":null,"fetched":"2026-11-12 10:00","thru":"2025","url":"https://www.unhcr.org/refugee-statistics/"}
+	{"src":"UNHCR","i":"Refugee Population Statistics Database","upd":null,"fetched":"2026-12-01 19:33","thru":"2026","url":"https://www.unhcr.org/refugee-statistics/"}
 ]
