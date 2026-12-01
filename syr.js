@@ -70,6 +70,9 @@
   // in; o.noTop: heading ids without "↑ Top"; o.topIn(h): where a heading's "↑ Top" goes (default: its section);
   // o.target(h): the element to bring into view (default: the heading); o.land(el, below): where it stops, in px from
   // the window's top (default: below the header).
+  // Charts and maps drawn only when they come into view make the page grow while it scrolls and after it has stopped,
+  // which moves the target down. So the scroll follows the target until it stands in its place, and then keeps it there
+  // while the page above it grows, until the reader scrolls, taps, clicks or types, or 15 s have passed.
   function sectionLinks(o) {
     const nav = document.createElement('nav');
     nav.className = 'sec-nav' + (o.navClass ? ' ' + o.navClass : '');
@@ -96,13 +99,57 @@
       }
       return bottom;
     };
+    const scrollWin = (top, behavior) => { try { window.scrollTo({ top, behavior }); } catch (e) { window.scrollTo(0, top); } };
+    const INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    let unfollow = null;
     function go(el, focus) {
-      const below = headerBottom() + 12;
-      const at = o.land && el !== nav ? o.land(el, below) : null;
-      const y = Math.max(0, Math.round(window.scrollY + el.getBoundingClientRect().top - (at == null ? below : at)));
+      if (unfollow) unfollow();
+      // where the window has to be for el to stand in its place (as far as the page can scroll)
+      const spot = () => {
+        const below = headerBottom() + 12;
+        const at = o.land && el !== nav ? o.land(el, below) : null;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        return Math.max(0, Math.min(max, Math.round(window.scrollY + el.getBoundingClientRect().top - (at == null ? below : at))));
+      };
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-      try { window.scrollTo({ top: y, behavior }); } catch (e) { window.scrollTo(0, y); }
+      let y = spot(), last = window.scrollY, still = performance.now(), raf = 0, ro = null;
+      scrollWin(y, behavior);
       if (focus) { if (!focus.hasAttribute('tabindex')) focus.setAttribute('tabindex', '-1'); focus.focus({ preventScroll: true }); }
+      const stop = () => {
+        cancelAnimationFrame(raf);
+        if (ro) ro.disconnect();
+        clearTimeout(timer);
+        window.removeEventListener('scroll', onScroll);
+        INPUT.forEach((t) => window.removeEventListener(t, stop, true));
+        unfollow = null;
+      };
+      // while it scrolls: aim again whenever the target has moved
+      const tick = (now) => {
+        const w = spot();
+        if (Math.abs(w - y) > 1) { y = w; scrollWin(y, behavior); }
+        if (window.scrollY !== last) { last = window.scrollY; still = now; }
+        if (now - still < 200) { raf = requestAnimationFrame(tick); return; }
+        // stopped: stand exactly in place, then hold the place while the page above grows
+        if (Math.abs(w - window.scrollY) > 1) scrollWin(w, 'instant');
+        y = window.scrollY;
+        if ('ResizeObserver' in window) { ro = new ResizeObserver(hold); ro.observe(root); }
+        window.addEventListener('scroll', onScroll, { passive: true });
+      };
+      const hold = () => {
+        const w = spot();
+        if (Math.abs(w - window.scrollY) > 1) scrollWin(w, 'instant');
+        y = window.scrollY;
+      };
+      // a scroll that is not ours ends the hold, unless the browser itself kept the target in place (scroll anchoring)
+      const onScroll = () => {
+        if (Math.abs(window.scrollY - y) <= 2) return;
+        if (Math.abs(spot() - window.scrollY) <= 2) y = window.scrollY;
+        else stop();
+      };
+      const timer = setTimeout(stop, 15000);
+      INPUT.forEach((t) => window.addEventListener(t, stop, { capture: true, passive: true }));
+      raf = requestAnimationFrame(tick);
+      unfollow = stop;
     }
     root.addEventListener('click', (ev) => {
       const a = ev.target.closest('.sec-nav a, a.sec-top');
